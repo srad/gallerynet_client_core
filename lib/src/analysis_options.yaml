@@ -1,0 +1,20 @@
+# Scoped options for the VENDORED generated API client.
+#
+# The analyzer honours the nearest analysis_options.yaml, so this turns off
+# style lints for generated code only — the hand-written engine above keeps the
+# full flutter_lints set, including unused_import.
+#
+# Deliberately NOT done with `exclude:` in the root options file: excluding this
+# tree stopped it being analyzed at all, which hid a missing `one_of_serializer`
+# dependency that analysis reported clean and only the test compile caught.
+# Errors and warnings here still fail; only lint style is quiet.
+#
+# gen_api.ps1 rewrites lib/src wholesale, so it must re-create this file.
+analyzer:
+  errors:
+    no_leading_underscores_for_local_identifiers: ignore
+    use_function_type_syntax_for_parameters: ignore
+    unused_import: ignore
+    unnecessary_this: ignore
+    use_super_parameters: ignore
+    unnecessary_brace_in_string_interps: ignore

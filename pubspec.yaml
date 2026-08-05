@@ -1,0 +1,58 @@
+name: gallerynet_client_core
+description: >-
+  Offline-first sync engine for GalleryNet clients: an ordered server event log
+  replayed into a local SQLite store, a durable mutation outbox, and the
+  generated API client. Shared by the mobile and desktop apps.
+version: 0.1.0
+homepage: https://sedrad.com
+repository: https://github.com/srad/gallerynet_client_core
+issue_tracker: https://github.com/srad/gallerynet_client_core/issues
+# Author: Saman Sedighi Rad <saman@posteo.de>. `authors:` was removed from the
+# pubspec format, so authorship lives in the repository and LICENSE instead.
+
+environment:
+  sdk: ^3.11.5
+  flutter: '>=3.44.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # HTTP + realtime. `dio` is the transport the generated client is built on,
+  # so its constraint has to stay in step with the generator's output.
+  dio: ^5.7.0
+  web_socket_channel: ^3.0.0
+  connectivity_plus: ^7.1.1
+
+  # Local store. `drift_flutter` + `sqlite3_flutter_libs` is what makes this a
+  # Flutter package rather than a pure Dart one; it carries the bundled SQLite
+  # for every target platform, desktop included.
+  drift: ^2.20.0
+  drift_flutter: ^0.3.0
+  sqlite3_flutter_libs: ^0.6.0+eol
+
+  # Credential + preference storage.
+  flutter_secure_storage: ^10.0.0
+  shared_preferences: ^2.3.3
+
+  # Serialization types the vendored generated client exposes: `built_value`
+  # provides `JsonObject`, the type free-form sync command payloads arrive as.
+  built_collection: '>=5.1.1 <6.0.0'
+  built_value: '>=8.4.0 <9.0.0'
+  # Required by the vendored client's `src/serializers.dart`. It is a dependency
+  # of the generated code, not of the engine, so it has to be declared here even
+  # though nothing hand-written imports it.
+  one_of_serializer: ^1.5.0
+
+  path: ^1.9.0
+  path_provider: ^2.1.5
+  uuid: ^4.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  drift_dev: ^2.20.0
+  build_runner: ^2.4.13
+  # Drives both ends of a channel in the WebSocket link-state tests.
+  stream_channel: ^2.1.0

@@ -1,0 +1,115 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+
+// ignore_for_file: unused_element
+import 'package:built_value/built_value.dart';
+import 'package:built_value/serializer.dart';
+
+part 'invite_probe_req.g.dart';
+
+/// InviteProbeReq
+///
+/// Properties:
+/// * [code]
+@BuiltValue()
+abstract class InviteProbeReq
+    implements Built<InviteProbeReq, InviteProbeReqBuilder> {
+  @BuiltValueField(wireName: r'code')
+  String get code;
+
+  InviteProbeReq._();
+
+  factory InviteProbeReq([void updates(InviteProbeReqBuilder b)]) =
+      _$InviteProbeReq;
+
+  @BuiltValueHook(initializeBuilder: true)
+  static void _defaults(InviteProbeReqBuilder b) => b;
+
+  @BuiltValueSerializer(custom: true)
+  static Serializer<InviteProbeReq> get serializer =>
+      _$InviteProbeReqSerializer();
+}
+
+class _$InviteProbeReqSerializer
+    implements PrimitiveSerializer<InviteProbeReq> {
+  @override
+  final Iterable<Type> types = const [InviteProbeReq, _$InviteProbeReq];
+
+  @override
+  final String wireName = r'InviteProbeReq';
+
+  Iterable<Object?> _serializeProperties(
+    Serializers serializers,
+    InviteProbeReq object, {
+    FullType specifiedType = FullType.unspecified,
+  }) sync* {
+    yield r'code';
+    yield serializers.serialize(
+      object.code,
+      specifiedType: const FullType(String),
+    );
+  }
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    InviteProbeReq object, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
+  }
+
+  void _deserializeProperties(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+    required List<Object?> serializedList,
+    required InviteProbeReqBuilder result,
+    required List<Object?> unhandled,
+  }) {
+    for (var i = 0; i < serializedList.length; i += 2) {
+      final key = serializedList[i] as String;
+      final value = serializedList[i + 1];
+      switch (key) {
+        case r'code':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.code = valueDes;
+          break;
+        default:
+          unhandled.add(key);
+          unhandled.add(value);
+          break;
+      }
+    }
+  }
+
+  @override
+  InviteProbeReq deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    final result = InviteProbeReqBuilder();
+    final serializedList = (serialized as Iterable<Object?>).toList();
+    final unhandled = <Object?>[];
+    _deserializeProperties(
+      serializers,
+      serialized,
+      specifiedType: specifiedType,
+      serializedList: serializedList,
+      unhandled: unhandled,
+      result: result,
+    );
+    return result.build();
+  }
+}

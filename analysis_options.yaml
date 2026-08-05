@@ -1,0 +1,10 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    # Build artifacts only. The vendored generated client under `lib/src/**` is
+    # deliberately NOT excluded — excluding it hid a missing `one_of_serializer`
+    # dependency that analysis passed clean and only the test compile caught.
+    # Its style lints are quieted by lib/src/analysis_options.yaml instead, so
+    # resolution errors there still fail the build.
+    - "**/*.g.dart"

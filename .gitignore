@@ -1,0 +1,18 @@
+# Dart/Flutter build state
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+build/
+coverage/
+*.iml
+.idea/
+.vscode/
+
+# This is a library, not an application: pubspec.lock is deliberately not
+# committed so consumers resolve their own compatible versions.
+pubspec.lock
+
+# NOTE: lib/src/ is the vendored generated API client and IS committed on
+# purpose — `dart pub publish` excludes gitignored files from the archive, so
+# ignoring it would publish a package that cannot compile.
