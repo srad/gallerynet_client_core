@@ -24,12 +24,16 @@ dependencies:
   web_socket_channel: ^3.0.0
   connectivity_plus: ^7.1.1
 
-  # Local store. `drift_flutter` + `sqlite3_flutter_libs` is what makes this a
-  # Flutter package rather than a pure Dart one; it carries the bundled SQLite
-  # for every target platform, desktop included.
+  # Local store. `drift_flutter` is what makes this a Flutter package rather
+  # than a pure Dart one.
+  #
+  # Note there is deliberately no `sqlite3_flutter_libs` here: since 0.6.0 that
+  # package is an intentional no-op on every platform, because native SQLite now
+  # ships with `sqlite3` v3 through Dart build hooks. `drift_flutter` depends on
+  # both already, and pulls the eol shim itself purely to stop consumers pinning
+  # the 0.5.x build scripts. Verified end to end on Windows.
   drift: ^2.20.0
   drift_flutter: ^0.3.0
-  sqlite3_flutter_libs: ^0.6.0+eol
 
   # Credential + preference storage.
   flutter_secure_storage: ^10.0.0
