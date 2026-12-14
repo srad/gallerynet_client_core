@@ -1416,7 +1416,7 @@ class MediaApi {
     return _response;
   }
 
-  /// upload
+  /// uploadHandler
   ///
   ///
   /// Parameters:
@@ -1427,9 +1427,9 @@ class MediaApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [UploadResult] as data
+  /// Returns a [Future] containing a [Response] with a [BuiltList<UploadResult>] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<UploadResult>> upload({
+  Future<Response<BuiltList<UploadResult>>> uploadHandler({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1459,7 +1459,7 @@ class MediaApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    UploadResult? _responseData;
+    BuiltList<UploadResult>? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1467,9 +1467,11 @@ class MediaApi {
           ? null
           : _serializers.deserialize(
                   rawResponse,
-                  specifiedType: const FullType(UploadResult),
+                  specifiedType: const FullType(BuiltList, [
+                    FullType(UploadResult),
+                  ]),
                 )
-                as UploadResult;
+                as BuiltList<UploadResult>;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1480,7 +1482,7 @@ class MediaApi {
       );
     }
 
-    return Response<UploadResult>(
+    return Response<BuiltList<UploadResult>>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

@@ -155,8 +155,10 @@ class ApiClient {
     return status >= 500 && status < 600;
   }
 
-  String thumbnailUrl(AppSession session, MediaSummary media) =>
-      staticUrl(baseUrl: session.baseUrl, path: '/thumbnails/${media.thumbnailPath}');
+  String thumbnailUrl(AppSession session, MediaSummary media) => staticUrl(
+    baseUrl: session.baseUrl,
+    path: '/thumbnails/${media.thumbnailPath}',
+  );
 
   /// Thumbnail URL for a media item when only the ID is known (e.g. offline
   /// items synthesized from sync-folder records).  Uses the same shard-path
@@ -164,17 +166,25 @@ class ApiClient {
   String mediaIdThumbnailUrl(AppSession session, String mediaId) {
     final p1 = mediaId.length >= 2 ? mediaId.substring(0, 2) : '00';
     final p2 = mediaId.length >= 4 ? mediaId.substring(2, 4) : '00';
-    return staticUrl(baseUrl: session.baseUrl, path: '/thumbnails/$p1/$p2/$mediaId.jpg');
+    return staticUrl(
+      baseUrl: session.baseUrl,
+      path: '/thumbnails/$p1/$p2/$mediaId.jpg',
+    );
   }
 
   String originalUrl(AppSession session, MediaSummary media) =>
       staticUrl(baseUrl: session.baseUrl, path: '/uploads/${media.filename}');
 
   String trashThumbnailUrl(AppSession session, MediaSummary media) =>
-      apiHttpUrl(baseUrl: session.baseUrl, path: '/trash/media/${media.id}/thumbnail');
+      apiHttpUrl(
+        baseUrl: session.baseUrl,
+        path: '/trash/media/${media.id}/thumbnail',
+      );
 
-  String trashOriginalUrl(AppSession session, MediaSummary media) =>
-      apiHttpUrl(baseUrl: session.baseUrl, path: '/trash/media/${media.id}/view');
+  String trashOriginalUrl(AppSession session, MediaSummary media) => apiHttpUrl(
+    baseUrl: session.baseUrl,
+    path: '/trash/media/${media.id}/view',
+  );
 
   /// Redeem an add-a-device join code (minted on an already signed-in device) to
   /// obtain this phone's session. Hits the shared public `/auth/devices/join` with
@@ -938,14 +948,21 @@ class UploadResult {
   final String? mediaId;
   final bool duplicate;
 
+  /// Parses the body of a one-file `POST /upload`: the server always answers
+  /// an array with one row per posted file.
   factory UploadResult.fromResponse(Object? data) {
-    if (data is Map<String, dynamic>) {
-      final mediaNode = data['media'];
-      final mediaId = mediaNode is Map<String, dynamic>
-          ? mediaNode['id'] as String?
-          : data['id'] as String?;
-      final duplicate = data['duplicate'] == true;
-      return UploadResult(mediaId: mediaId, duplicate: duplicate);
+    if (data is List && data.length == 1) {
+      final row = data.single;
+      if (row is Map<String, dynamic>) {
+        final mediaNode = row['media'];
+        final mediaId = mediaNode is Map<String, dynamic>
+            ? mediaNode['id'] as String?
+            : null;
+        return UploadResult(
+          mediaId: mediaId,
+          duplicate: row['duplicate'] == true,
+        );
+      }
     }
     return const UploadResult();
   }

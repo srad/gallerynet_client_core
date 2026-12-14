@@ -248,6 +248,10 @@ Serializers serializers =
             () => ListBuilder<PersonFace>(),
           )
           ..addBuilderFactory(
+            const FullType(BuiltList, [FullType(UploadResult)]),
+            () => ListBuilder<UploadResult>(),
+          )
+          ..addBuilderFactory(
             const FullType(BuiltList, [FullType(Folder)]),
             () => ListBuilder<Folder>(),
           )

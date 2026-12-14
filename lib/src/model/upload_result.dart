@@ -9,7 +9,7 @@ import 'package:built_value/serializer.dart';
 
 part 'upload_result.g.dart';
 
-/// Per-file upload result: every row of a multi-file upload, and the body of a single-file upload that was a duplicate or carried a `client_asset_id`.
+/// One row per posted file. `/upload` always answers an array of these, also for a single file.
 ///
 /// Properties:
 /// * [clientAssetId]

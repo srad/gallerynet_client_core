@@ -10,7 +10,7 @@ import 'package:gallerynet_client_core/features/auth/domain/app_session.dart';
 
 class _CapturingAdapter implements HttpClientAdapter {
   final List<List<int>> bodies = [];
-  final Map<String, dynamic> response;
+  final Object response;
 
   _CapturingAdapter(this.response);
 
@@ -65,10 +65,11 @@ void main() {
   );
 
   test('uploadFiles includes client_asset_id when supplied', () async {
-    final adapter = _CapturingAdapter({
-      'media': {'id': 'm1'},
-      'duplicate': false,
-    });
+    final adapter = _CapturingAdapter([
+      {
+        'media': {'id': 'm1'},
+      },
+    ]);
     final api = ApiClient(adapter: adapter);
 
     final results = await api.uploadFiles(
@@ -89,9 +90,11 @@ void main() {
   });
 
   test('uploadFiles omits client_asset_id when not supplied', () async {
-    final adapter = _CapturingAdapter({
-      'media': {'id': 'm2'},
-    });
+    final adapter = _CapturingAdapter([
+      {
+        'media': {'id': 'm2'},
+      },
+    ]);
     final api = ApiClient(adapter: adapter);
 
     await api.uploadFiles(session, [sampleFile.path]);
@@ -101,11 +104,13 @@ void main() {
   });
 
   test('uploadFiles parses duplicate: true from the response body', () async {
-    final adapter = _CapturingAdapter({
-      'media': {'id': 'existing'},
-      'client_asset_id': 'device-asset-42',
-      'duplicate': true,
-    });
+    final adapter = _CapturingAdapter([
+      {
+        'media': {'id': 'existing'},
+        'client_asset_id': 'device-asset-42',
+        'duplicate': true,
+      },
+    ]);
     final api = ApiClient(adapter: adapter);
 
     final results = await api.uploadFiles(
@@ -117,4 +122,18 @@ void main() {
     expect(results.single.duplicate, isTrue);
     expect(results.single.mediaId, 'existing');
   });
+
+  test(
+    'uploadFiles reads only the per-file array the server answers',
+    () async {
+      // A bare media object is not a valid upload response.
+      final adapter = _CapturingAdapter({'id': 'bare'});
+      final api = ApiClient(adapter: adapter);
+
+      final results = await api.uploadFiles(session, [sampleFile.path]);
+
+      expect(results.single.mediaId, isNull);
+      expect(results.single.duplicate, isFalse);
+    },
+  );
 }
