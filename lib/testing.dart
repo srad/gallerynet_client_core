@@ -519,7 +519,7 @@ class FakeBackupRepository extends BackupRepository {
   int ensureSyncFolderAccessCalls = 0;
   bool? lastEnsureSyncFolderAccessPrompt;
   final List<String> importedPaths = [];
-  final List<SyncFolderEntry> markedUploadedEntries = [];
+  final Map<String, String> importedUploadedMediaIds = {};
 
   @override
   Future<BackupSettings> initializeStorage() async => _settings;
@@ -572,8 +572,11 @@ class FakeBackupRepository extends BackupRepository {
   }
 
   @override
-  Future<void> markEntriesUploaded(List<SyncFolderEntry> entries) async {
-    markedUploadedEntries.addAll(entries);
+  Future<List<SyncFolderEntry>> importUploadedFiles({
+    required Map<String, String> mediaIdBySourcePath,
+  }) async {
+    importedUploadedMediaIds.addAll(mediaIdBySourcePath);
+    return importFiles(mediaIdBySourcePath.keys.toList());
   }
 
   @override

@@ -177,15 +177,119 @@ void main() {
         syncFolderSource: syncFolderSource,
       );
 
-      final imported = await repository.importFiles([sourceFile.path]);
-      await repository.markEntriesUploaded(imported);
+      final imported = await repository.importUploadedFiles(
+        mediaIdBySourcePath: {sourceFile.path: 'media-picked'},
+      );
 
       final records = await preferences.readSyncFolderRecords();
       expect(imported.single.relativePath, 'picked.jpg');
       expect(records.single.relativePath, 'picked.jpg');
       expect(records.single.sizeBytes, 1);
+      expect(records.single.mediaId, 'media-picked');
     },
   );
+
+  test(
+    'importUploadedFiles keeps each media id on its own file when one source is missing',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp(
+        'gallerynet-sync-folder-imported-missing',
+      );
+      addTearDown(() async {
+        if (await tempDir.exists()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+
+      final first = File('${tempDir.path}/first.jpg')..writeAsStringSync('1');
+      final missingPath = '${tempDir.path}/missing.jpg';
+      final last = File('${tempDir.path}/last.jpg')..writeAsStringSync('3');
+      final preferences = _InMemoryPreferencesService();
+      final repository = BackupRepository(
+        apiClient: _FakeApiClient(bootstrap: _bootstrap()),
+        preferencesService: preferences,
+        syncFolderSource: _FakeSyncFolderSource(
+          directory: tempDir,
+          entries: const [],
+        ),
+      );
+
+      final imported = await repository.importUploadedFiles(
+        mediaIdBySourcePath: {
+          first.path: 'media-first',
+          missingPath: 'media-missing',
+          last.path: 'media-last',
+        },
+      );
+
+      expect(imported.map((entry) => entry.relativePath), [
+        'first.jpg',
+        'last.jpg',
+      ]);
+      final mediaIdByPath = {
+        for (final record in await preferences.readSyncFolderRecords())
+          record.relativePath: record.mediaId,
+      };
+      expect(mediaIdByPath, {
+        'first.jpg': 'media-first',
+        'last.jpg': 'media-last',
+      });
+    },
+  );
+
+  group('restoreMediaFromTrash on a record tombstoned in place', () {
+    final uploadedAt = DateTime.parse('2026-04-19T12:00:00Z');
+    final tombstonedAt = DateTime.parse('2026-04-20T12:00:00Z');
+    BackupRecord tombstoned() => BackupRecord(
+      relativePath: 'photo.jpg',
+      modifiedAt: uploadedAt,
+      sizeBytes: 10,
+      uploadedAt: uploadedAt,
+      mediaId: 'media-1',
+      tombstonedAt: tombstonedAt,
+    );
+
+    Future<BackupRecord> restoreWithFileOnDisk(SyncFolderEntry entry) async {
+      final preferences = _InMemoryPreferencesService(
+        syncFolderRecords: [tombstoned()],
+      );
+      final repository = BackupRepository(
+        apiClient: _FakeApiClient(bootstrap: _bootstrap()),
+        preferencesService: preferences,
+        syncFolderSource: _FakeSyncFolderSource(
+          directory: Directory.systemTemp,
+          entries: [entry],
+        ),
+      );
+      await repository.restoreMediaFromTrash(['media-1']);
+      return (await preferences.readSyncFolderRecords()).single;
+    }
+
+    test('clears the tombstone when the file is unchanged', () async {
+      final record = await restoreWithFileOnDisk(
+        SyncFolderEntry(
+          sourceId: 'photo.jpg',
+          relativePath: 'photo.jpg',
+          modifiedAt: uploadedAt,
+          sizeBytes: 10,
+        ),
+      );
+      expect(record.tombstonedAt, isNull);
+      expect(record.mediaId, 'media-1');
+    });
+
+    test('keeps the tombstone when the file changed since upload', () async {
+      final record = await restoreWithFileOnDisk(
+        SyncFolderEntry(
+          sourceId: 'photo.jpg',
+          relativePath: 'photo.jpg',
+          modifiedAt: uploadedAt,
+          sizeBytes: 11,
+        ),
+      );
+      expect(record.tombstonedAt, tombstonedAt);
+    });
+  });
 
   test(
     'backup repository prunes records for files that no longer exist',
@@ -1255,14 +1359,16 @@ class _FakeSyncFolderSource extends SyncFolderSource {
 
   @override
   Future<List<SyncFolderEntry>> importFiles(List<String> sourcePaths) async {
+    // Like the real sources, a missing file is skipped without a word.
     return [
       for (final path in sourcePaths)
-        SyncFolderEntry(
-          sourceId: path,
-          relativePath: path.split(RegExp(r'[\\/]')).last,
-          modifiedAt: DateTime.parse('2026-04-19T12:00:00Z'),
-          sizeBytes: 1,
-        ),
+        if (File(path).existsSync())
+          SyncFolderEntry(
+            sourceId: path,
+            relativePath: path.split(RegExp(r'[\\/]')).last,
+            modifiedAt: DateTime.parse('2026-04-19T12:00:00Z'),
+            sizeBytes: 1,
+          ),
     ];
   }
 

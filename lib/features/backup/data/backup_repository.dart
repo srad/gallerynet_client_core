@@ -93,26 +93,48 @@ class BackupRepository {
     return _syncFolderSource.importFiles(sourcePaths);
   }
 
-  Future<void> markEntriesUploaded(List<SyncFolderEntry> entries) async {
-    if (entries.isEmpty) {
-      return;
+  /// Copies files the user already uploaded into the sync folder and records
+  /// each one with its server media id, so later server trash, restore and
+  /// delete events find the copy.
+  ///
+  /// Files are imported one at a time because a source skips a missing file
+  /// without saying so: importing them in one batch and pairing the result
+  /// with the ids by position would give a file another file's id.
+  Future<List<SyncFolderEntry>> importUploadedFiles({
+    required Map<String, String> mediaIdBySourcePath,
+  }) async {
+    if (mediaIdBySourcePath.isEmpty) {
+      return const [];
+    }
+    final access = await _syncFolderSource.ensureReadAccess();
+    if (!access.isGranted) {
+      throw Exception(access.userMessage);
     }
     final recordsByRelativePath = {
       for (final record in await _preferencesService.readSyncFolderRecords())
         record.relativePath: record,
     };
     final now = DateTime.now();
-    for (final entry in entries) {
-      recordsByRelativePath[entry.relativePath] = BackupRecord(
-        relativePath: entry.relativePath,
-        modifiedAt: entry.modifiedAt,
-        sizeBytes: entry.sizeBytes,
-        uploadedAt: now,
+    final imported = <SyncFolderEntry>[];
+    for (final MapEntry(key: sourcePath, value: mediaId)
+        in mediaIdBySourcePath.entries) {
+      for (final entry in await _syncFolderSource.importFiles([sourcePath])) {
+        imported.add(entry);
+        recordsByRelativePath[entry.relativePath] = BackupRecord(
+          relativePath: entry.relativePath,
+          modifiedAt: entry.modifiedAt,
+          sizeBytes: entry.sizeBytes,
+          uploadedAt: now,
+          mediaId: mediaId,
+        );
+      }
+    }
+    if (imported.isNotEmpty) {
+      await _preferencesService.writeSyncFolderRecords(
+        recordsByRelativePath.values.toList(growable: false),
       );
     }
-    await _preferencesService.writeSyncFolderRecords(
-      recordsByRelativePath.values.toList(growable: false),
-    );
+    return imported;
   }
 
   Future<void> moveMediaToTrash(List<String> mediaIds) async {
@@ -235,11 +257,31 @@ class BackupRepository {
         record.relativePath: record,
     };
     var changed = false;
+    // Listed only when needed: a SAF folder listing is slow.
+    Map<String, SyncFolderEntry>? entriesByRelativePath;
 
     for (final record in recordsByRelativePath.values.toList()) {
-      if (record.mediaId == null ||
-          !targetIds.contains(record.mediaId) ||
-          record.trashedAt == null) {
+      if (record.mediaId == null || !targetIds.contains(record.mediaId)) {
+        continue;
+      }
+      if (record.trashedAt == null) {
+        // The file stayed in place because moving it to the hidden trash
+        // failed, and the record was tombstoned instead. The server restore
+        // makes it active again, as long as it is still the uploaded file.
+        if (record.tombstonedAt == null) {
+          continue;
+        }
+        entriesByRelativePath ??= {
+          for (final entry in await _syncFolderSource.listEntries())
+            entry.relativePath: entry,
+        };
+        final entry = entriesByRelativePath[record.relativePath];
+        if (entry != null && _sameFile(entry, record)) {
+          recordsByRelativePath[record.relativePath] = record.copyWith(
+            clearTombstone: true,
+          );
+          changed = true;
+        }
         continue;
       }
       final trashRelativePath = record.trashRelativePath;
