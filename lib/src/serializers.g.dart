@@ -52,6 +52,7 @@ Serializers _$serializers =
           ..add(InviteRedeemResponse.serializer)
           ..add(LibraryStats.serializer)
           ..add(MaintenanceReport.serializer)
+          ..add(MediaByHashResponse.serializer)
           ..add(MediaGroup.serializer)
           ..add(MediaItem.serializer)
           ..add(MediaSummary.serializer)

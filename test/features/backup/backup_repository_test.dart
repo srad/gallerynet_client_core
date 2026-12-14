@@ -1166,6 +1166,169 @@ void main() {
       expect(apiClient.uploadedPaths, isEmpty);
     },
   );
+
+  group('by-hash lookup before upload', () {
+    Future<
+      ({
+        _FakeApiClient apiClient,
+        _InMemoryPreferencesService preferences,
+        _FakeSyncFolderSource source,
+        File file,
+        SyncFolderEntry entry,
+      })
+    >
+    arrange({
+      String relativePath = 'asset.jpg',
+      List<BackupRecord> records = const [],
+    }) async {
+      final tempDir = await Directory.systemTemp.createTemp(
+        'gallerynet-sync-folder-by-hash',
+      );
+      addTearDown(() async {
+        if (await tempDir.exists()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+      final file = File('${tempDir.path}/$relativePath')
+        ..writeAsStringSync('bytes');
+      final stat = await file.stat();
+      final entry = SyncFolderEntry(
+        sourceId: file.path,
+        relativePath: relativePath,
+        modifiedAt: stat.modified,
+        sizeBytes: stat.size,
+      );
+      return (
+        apiClient: _FakeApiClient(bootstrap: _bootstrap()),
+        preferences: _InMemoryPreferencesService(syncFolderRecords: records),
+        source: _FakeSyncFolderSource(directory: tempDir, entries: [entry]),
+        file: file,
+        entry: entry,
+      );
+    }
+
+    BackupRepository repositoryFor(
+      ({
+        _FakeApiClient apiClient,
+        _InMemoryPreferencesService preferences,
+        _FakeSyncFolderSource source,
+        File file,
+        SyncFolderEntry entry,
+      })
+      f, {
+      Future<String> Function(String path) contentHasher = sha256OfFile,
+    }) => BackupRepository(
+      apiClient: f.apiClient,
+      preferencesService: f.preferences,
+      syncFolderSource: f.source,
+      contentHasher: contentHasher,
+    );
+
+    test('sha256OfFile is the lowercase hex SHA-256 of the bytes', () async {
+      final tempDir = await Directory.systemTemp.createTemp('gallerynet-sha');
+      addTearDown(() => tempDir.delete(recursive: true));
+      final file = File('${tempDir.path}/abc')..writeAsStringSync('abc');
+
+      expect(
+        await sha256OfFile(file.path),
+        'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
+      );
+    });
+
+    test('a known hash skips the upload and records the server id', () async {
+      final f = await arrange();
+      final hash = await sha256OfFile(f.file.path);
+      f.apiClient.knownHashes[hash] = const UploadResult(
+        mediaId: 'media-known',
+        duplicate: true,
+      );
+
+      final result = await repositoryFor(f).backupNewAssets(_session);
+
+      expect(f.apiClient.lookedUpHashes, [hash]);
+      expect(f.apiClient.uploadCalls, 0);
+      expect(result.uploadedCount, 1);
+      expect(result.duplicateCount, 1);
+      final record = (await f.preferences.readSyncFolderRecords()).single;
+      expect(record.relativePath, 'asset.jpg');
+      expect(record.mediaId, 'media-known');
+      expect(record.trashedAt, isNull);
+    });
+
+    test('a known hash of a trashed item goes to the hidden trash', () async {
+      final f = await arrange();
+      f.apiClient.knownHashes[await sha256OfFile(
+        f.file.path,
+      )] = const UploadResult(
+        mediaId: 'media-trashed',
+        duplicate: true,
+        trashed: true,
+      );
+
+      await repositoryFor(f).backupNewAssets(_session);
+
+      expect(f.apiClient.uploadCalls, 0);
+      expect(f.source.movedToTrash, [f.entry]);
+      final record = (await f.preferences.readSyncFolderRecords()).single;
+      expect(record.mediaId, 'media-trashed');
+      expect(record.trashedAt, isNotNull);
+    });
+
+    test('an unknown hash uploads', () async {
+      final f = await arrange();
+
+      await repositoryFor(f).backupNewAssets(_session);
+
+      expect(f.apiClient.lookedUpHashes, hasLength(1));
+      expect(f.apiClient.uploadedPaths, [f.file.path]);
+    });
+
+    test('a failed lookup falls back to the upload', () async {
+      final f = await arrange();
+      f.apiClient.throwOnLookup = true;
+
+      await repositoryFor(f).backupNewAssets(_session);
+
+      expect(f.apiClient.uploadedPaths, [f.file.path]);
+    });
+
+    test('a failed hash falls back to the upload without a lookup', () async {
+      final f = await arrange();
+
+      await repositoryFor(
+        f,
+        contentHasher: (_) async => throw const FileSystemException('locked'),
+      ).backupNewAssets(_session);
+
+      expect(f.apiClient.lookedUpHashes, isEmpty);
+      expect(f.apiClient.uploadedPaths, [f.file.path]);
+    });
+
+    test('a renamed file is not uploaded again', () async {
+      // The old path's record exists, the file now lives under a new name.
+      final f = await arrange(
+        relativePath: 'renamed.jpg',
+        records: [
+          BackupRecord(
+            relativePath: 'original.jpg',
+            modifiedAt: DateTime.parse('2026-12-01T10:00:00Z'),
+            sizeBytes: 5,
+            uploadedAt: DateTime.parse('2026-12-01T10:05:00Z'),
+            mediaId: 'media-original',
+          ),
+        ],
+      );
+      f.apiClient.knownHashes[await sha256OfFile(f.file.path)] =
+          const UploadResult(mediaId: 'media-original', duplicate: true);
+
+      await repositoryFor(f).backupNewAssets(_session);
+
+      expect(f.apiClient.uploadCalls, 0);
+      final record = (await f.preferences.readSyncFolderRecords()).single;
+      expect(record.relativePath, 'renamed.jpg');
+      expect(record.mediaId, 'media-original');
+    });
+  });
 }
 
 const _session = AppSession(
@@ -1238,6 +1401,24 @@ class _FakeApiClient extends ApiClient {
   final List<String> receivedClientAssetIds = [];
   int getBootstrapCalls = 0;
   int uploadCalls = 0;
+
+  /// Hashes the fake server already has; every other hash is a miss.
+  final Map<String, UploadResult> knownHashes = {};
+  bool throwOnLookup = false;
+  final List<String> lookedUpHashes = [];
+
+  @override
+  Future<UploadResult?> findMediaByHash(
+    AppSession session, {
+    required String sha256,
+    CancelToken? cancelToken,
+  }) async {
+    lookedUpHashes.add(sha256);
+    if (throwOnLookup) {
+      throw Exception('simulated lookup failure');
+    }
+    return knownHashes[sha256];
+  }
 
   @override
   Future<BootstrapData> getBootstrap(AppSession session) async {

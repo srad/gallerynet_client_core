@@ -63,6 +63,7 @@ export 'package:gallerynet_client_core/src/model/invite_redeem_req.dart';
 export 'package:gallerynet_client_core/src/model/invite_redeem_response.dart';
 export 'package:gallerynet_client_core/src/model/library_stats.dart';
 export 'package:gallerynet_client_core/src/model/maintenance_report.dart';
+export 'package:gallerynet_client_core/src/model/media_by_hash_response.dart';
 export 'package:gallerynet_client_core/src/model/media_group.dart';
 export 'package:gallerynet_client_core/src/model/media_item.dart';
 export 'package:gallerynet_client_core/src/model/media_summary.dart';

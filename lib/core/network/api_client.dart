@@ -769,6 +769,36 @@ class ApiClient {
     return results;
   }
 
+  /// The user's item with these exact bytes ([sha256] is lowercase hex), or
+  /// null when the server has none. A hit reads like a duplicate upload
+  /// outcome, so callers can skip the upload and handle both alike.
+  Future<UploadResult?> findMediaByHash(
+    AppSession session, {
+    required String sha256,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final resp = await api.MediaApi(
+        _authedClient(session),
+        standardSerializers,
+      ).getMediaByHashHandler(sha256: sha256, cancelToken: cancelToken);
+      final body = resp.data;
+      if (body == null) {
+        return null;
+      }
+      return UploadResult(
+        mediaId: body.media.id,
+        duplicate: true,
+        trashed: body.trashed,
+      );
+    } on DioException catch (error) {
+      if (error.response?.statusCode == HttpStatus.notFound) {
+        return null;
+      }
+      rethrow;
+    }
+  }
+
   Future<void> downloadOriginal(
     AppSession session,
     MediaSummary media,

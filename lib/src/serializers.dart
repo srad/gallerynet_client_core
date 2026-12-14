@@ -58,6 +58,7 @@ import 'package:gallerynet_client_core/src/model/invite_redeem_req.dart';
 import 'package:gallerynet_client_core/src/model/invite_redeem_response.dart';
 import 'package:gallerynet_client_core/src/model/library_stats.dart';
 import 'package:gallerynet_client_core/src/model/maintenance_report.dart';
+import 'package:gallerynet_client_core/src/model/media_by_hash_response.dart';
 import 'package:gallerynet_client_core/src/model/media_group.dart';
 import 'package:gallerynet_client_core/src/model/media_item.dart';
 import 'package:gallerynet_client_core/src/model/media_summary.dart';
@@ -157,6 +158,7 @@ part 'serializers.g.dart';
   InviteRedeemResponse,
   LibraryStats,
   MaintenanceReport,
+  MediaByHashResponse,
   MediaGroup,
   MediaItem,
   MediaSummary,

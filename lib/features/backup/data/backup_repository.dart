@@ -1,3 +1,7 @@
+import 'dart:io';
+import 'dart:isolate';
+
+import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:path/path.dart' as p;
 
@@ -11,6 +15,13 @@ import '../domain/backup_record.dart';
 import '../domain/backup_run_result.dart';
 import '../domain/backup_settings.dart';
 import 'sync_folder_source.dart';
+
+/// Lowercase-hex SHA-256 of a file - the server's identity for its bytes.
+/// Streamed on a separate isolate, so a multi-GB video neither loads whole nor
+/// stalls the UI.
+Future<String> sha256OfFile(String path) => Isolate.run(
+  () async => (await sha256.bind(File(path).openRead()).first).toString(),
+);
 
 class BackupUploadCallbacks {
   const BackupUploadCallbacks({
@@ -34,10 +45,12 @@ class BackupRepository {
     required PreferencesService preferencesService,
     required SyncFolderSource syncFolderSource,
     Future<void> Function(Duration duration) delay = _defaultDelay,
+    Future<String> Function(String path) contentHasher = sha256OfFile,
   }) : _apiClient = apiClient,
        _preferencesService = preferencesService,
        _syncFolderSource = syncFolderSource,
-       _delay = delay;
+       _delay = delay,
+       _contentHasher = contentHasher;
 
   static const int _checkpointEvery = 10;
   static const int _uploadAttempts = 3;
@@ -49,6 +62,7 @@ class BackupRepository {
   final PreferencesService _preferencesService;
   final SyncFolderSource _syncFolderSource;
   final Future<void> Function(Duration duration) _delay;
+  final Future<String> Function(String path) _contentHasher;
 
   Future<BackupSettings> initializeStorage() {
     return _initializeStorage();
@@ -514,19 +528,30 @@ class BackupRepository {
         List<UploadResult> outcomes;
         final preparedPath = await _syncFolderSource.prepareUpload(entry);
         try {
-          outcomes = await _uploadWithRetry(
+          // A renamed or moved file is new by path but known by its bytes:
+          // ask first, and skip the upload when the server already has them.
+          final known = await _lookupByHash(
             session,
-            preparedPath,
-            clientAssetId: entry.relativePath,
+            entry: entry,
+            preparedPath: preparedPath,
             cancelToken: cancelToken,
-            onSendProgress: (sentBytes, totalBytes, _) {
-              uploadCallbacks?.onItemProgress?.call(
-                entry,
-                sentBytes,
-                totalBytes,
-              );
-            },
           );
+          _throwIfCanceled(cancelToken);
+          outcomes = known != null
+              ? [known]
+              : await _uploadWithRetry(
+                  session,
+                  preparedPath,
+                  clientAssetId: entry.relativePath,
+                  cancelToken: cancelToken,
+                  onSendProgress: (sentBytes, totalBytes, _) {
+                    uploadCallbacks?.onItemProgress?.call(
+                      entry,
+                      sentBytes,
+                      totalBytes,
+                    );
+                  },
+                );
         } finally {
           await _syncFolderSource.releasePreparedUpload(preparedPath);
         }
@@ -603,6 +628,45 @@ class BackupRepository {
       duplicateCount: duplicateCount,
       folderName: 'Library',
     );
+  }
+
+  /// The server's item with this file's bytes, or null to upload. Only an
+  /// optimisation - the upload stays the authority - so any failure other
+  /// than cancellation falls back to uploading, which has its own retries.
+  Future<UploadResult?> _lookupByHash(
+    AppSession session, {
+    required SyncFolderEntry entry,
+    required String preparedPath,
+    CancelToken? cancelToken,
+  }) async {
+    try {
+      final hash = await _contentHasher(preparedPath);
+      _throwIfCanceled(cancelToken);
+      final known = await _apiClient.findMediaByHash(
+        session,
+        sha256: hash,
+        cancelToken: cancelToken,
+      );
+      if (known != null) {
+        AppLog.i(
+          LogChannel.backup,
+          'backup: ${entry.relativePath} already on server as '
+          '${known.mediaId}; upload skipped',
+        );
+      }
+      return known;
+    } catch (error, stack) {
+      if (_isCanceled(error)) {
+        rethrow;
+      }
+      AppLog.w(
+        LogChannel.backup,
+        'backup: by-hash lookup for ${entry.relativePath} failed; uploading',
+        error: error,
+        stackTrace: stack,
+      );
+      return null;
+    }
   }
 
   Future<List<UploadResult>> _uploadWithRetry(
