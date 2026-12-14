@@ -655,6 +655,104 @@ void main() {
     },
   );
 
+  group('upload answered as a duplicate of a trashed item', () {
+    Future<
+      ({
+        _FakeApiClient apiClient,
+        _InMemoryPreferencesService preferences,
+        _FakeSyncFolderSource source,
+        BackupRepository repository,
+        SyncFolderEntry entry,
+      })
+    >
+    arrange({required bool moveFails}) async {
+      final tempDir = await Directory.systemTemp.createTemp(
+        'gallerynet-sync-folder-trashed-dup',
+      );
+      addTearDown(() async {
+        if (await tempDir.exists()) {
+          await tempDir.delete(recursive: true);
+        }
+      });
+      final file = File('${tempDir.path}/asset.jpg')
+        ..writeAsStringSync('bytes');
+      final stat = await file.stat();
+      final entry = SyncFolderEntry(
+        sourceId: file.path,
+        relativePath: 'asset.jpg',
+        modifiedAt: stat.modified,
+        sizeBytes: stat.size,
+      );
+      final apiClient = _FakeApiClient.withDuplicates(
+        bootstrap: _bootstrap(),
+        duplicatePaths: const {},
+        trashedPaths: {file.path},
+      );
+      final preferences = _InMemoryPreferencesService();
+      final source = _FakeSyncFolderSource(
+        directory: tempDir,
+        entries: [entry],
+        moveToHiddenTrashFails: moveFails,
+      );
+      final repository = BackupRepository(
+        apiClient: apiClient,
+        preferencesService: preferences,
+        syncFolderSource: source,
+      );
+      return (
+        apiClient: apiClient,
+        preferences: preferences,
+        source: source,
+        repository: repository,
+        entry: entry,
+      );
+    }
+
+    test(
+      'moves the file to the hidden trash and does not re-upload it',
+      () async {
+        final f = await arrange(moveFails: false);
+
+        final result = await f.repository.backupNewAssets(_session);
+        await f.repository.backupNewAssets(_session);
+
+        expect(result.duplicateCount, 1);
+        expect(f.apiClient.uploadCalls, 1);
+        expect(f.source.movedToTrash, [f.entry]);
+        final record = (await f.preferences.readSyncFolderRecords()).single;
+        expect(record.mediaId, 'media-1');
+        expect(record.trashedAt, isNotNull);
+        expect(record.trashRelativePath, '.gallerynet-trash/asset.jpg');
+      },
+    );
+
+    test('a later server restore brings the file back', () async {
+      final f = await arrange(moveFails: false);
+
+      await f.repository.backupNewAssets(_session);
+      await f.repository.restoreMediaFromTrash(['media-1']);
+
+      expect(f.source.restoredFromTrash, ['.gallerynet-trash/asset.jpg']);
+      expect(f.source.entries.map((entry) => entry.relativePath), [
+        'asset.jpg',
+      ]);
+      final record = (await f.preferences.readSyncFolderRecords()).single;
+      expect(record.trashedAt, isNull);
+    });
+
+    test('tombstones the record when the file cannot be moved', () async {
+      final f = await arrange(moveFails: true);
+
+      await f.repository.backupNewAssets(_session);
+      await f.repository.backupNewAssets(_session);
+
+      expect(f.apiClient.uploadCalls, 1);
+      final record = (await f.preferences.readSyncFolderRecords()).single;
+      expect(record.trashedAt, isNull);
+      expect(record.tombstonedAt, isNotNull);
+    });
+  });
+
   test('a sub-second mtime difference does not re-upload the file', () async {
     // The filesystem reports 19:38:58.022; MediaStore reports whole seconds, so
     // the Android bridge hands back 19:38:58.000 for the very same file. An
@@ -996,12 +1094,14 @@ class _FakeApiClient extends ApiClient {
   _FakeApiClient({required BootstrapData bootstrap})
     : _bootstrap = bootstrap,
       duplicatePaths = const {},
+      trashedPaths = const {},
       _throwOnUpload = false,
       _throwAfterUploads = null;
 
   _FakeApiClient.withDuplicates({
     required BootstrapData bootstrap,
     required this.duplicatePaths,
+    this.trashedPaths = const {},
   }) : _bootstrap = bootstrap,
        _throwOnUpload = false,
        _throwAfterUploads = null;
@@ -1009,6 +1109,7 @@ class _FakeApiClient extends ApiClient {
   _FakeApiClient.throwing({required BootstrapData bootstrap})
     : _bootstrap = bootstrap,
       duplicatePaths = const {},
+      trashedPaths = const {},
       _throwOnUpload = true,
       _throwAfterUploads = null;
 
@@ -1017,11 +1118,15 @@ class _FakeApiClient extends ApiClient {
     required int successCount,
   }) : _bootstrap = bootstrap,
        duplicatePaths = const {},
+       trashedPaths = const {},
        _throwOnUpload = false,
        _throwAfterUploads = successCount;
 
   final BootstrapData _bootstrap;
   final Set<String> duplicatePaths;
+
+  /// Paths the fake server answers as a duplicate of a trashed item.
+  final Set<String> trashedPaths;
   final bool _throwOnUpload;
   final int? _throwAfterUploads;
   final List<String> uploadedPaths = [];
@@ -1073,7 +1178,10 @@ class _FakeApiClient extends ApiClient {
       for (var i = 0; i < filePaths.length; i++)
         UploadResult(
           mediaId: 'media-${i + 1}',
-          duplicate: duplicatePaths.contains(filePaths[i]),
+          duplicate:
+              duplicatePaths.contains(filePaths[i]) ||
+              trashedPaths.contains(filePaths[i]),
+          trashed: trashedPaths.contains(filePaths[i]),
         ),
     ];
   }
@@ -1118,6 +1226,7 @@ class _FakeSyncFolderSource extends SyncFolderSource {
     this.preparedPathsBySourceId = const {},
     this.migrateLegacyFolderResult = false,
     this.removeOrQuarantineResult = true,
+    this.moveToHiddenTrashFails = false,
   }) : entries = List.of(entries),
        hiddenEntries = Map.of(hiddenEntries);
 
@@ -1127,6 +1236,7 @@ class _FakeSyncFolderSource extends SyncFolderSource {
   final Map<String, String> preparedPathsBySourceId;
   final bool migrateLegacyFolderResult;
   final bool removeOrQuarantineResult;
+  final bool moveToHiddenTrashFails;
   final List<String> releasedPreparedPaths = [];
   final List<SyncFolderEntry> removedEntries = [];
   final List<SyncFolderEntry> movedToTrash = [];
@@ -1177,6 +1287,9 @@ class _FakeSyncFolderSource extends SyncFolderSource {
     SyncFolderEntry entry, {
     required String reason,
   }) async {
+    if (moveToHiddenTrashFails) {
+      return null;
+    }
     movedToTrash.add(entry);
     entries.removeWhere(
       (candidate) => candidate.relativePath == entry.relativePath,

@@ -94,6 +94,14 @@ void main() {
       expect(updated.duplicate, isTrue);
       expect(updated.targetLabel, 'Folder');
     });
+
+    test('trashed flag replaces and is kept by unrelated copies', () {
+      final trashed = item().copyWith(duplicate: true, trashed: true);
+
+      expect(trashed.trashed, isTrue);
+      expect(trashed.copyWith(sentBytes: 1).trashed, isTrue);
+      expect(item().trashed, isFalse);
+    });
   });
 
   group('UploadQueueState counters', () {

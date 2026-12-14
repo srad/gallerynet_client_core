@@ -121,6 +121,25 @@ void main() {
 
     expect(results.single.duplicate, isTrue);
     expect(results.single.mediaId, 'existing');
+    // The server omits `trashed` when false.
+    expect(results.single.trashed, isFalse);
+  });
+
+  test('uploadFiles parses trashed: true from the response body', () async {
+    final adapter = _CapturingAdapter([
+      {
+        'media': {'id': 'in-trash'},
+        'duplicate': true,
+        'trashed': true,
+      },
+    ]);
+    final api = ApiClient(adapter: adapter);
+
+    final results = await api.uploadFiles(session, [sampleFile.path]);
+
+    expect(results.single.duplicate, isTrue);
+    expect(results.single.trashed, isTrue);
+    expect(results.single.mediaId, 'in-trash');
   });
 
   test(

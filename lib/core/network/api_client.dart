@@ -943,10 +943,18 @@ class SyncCommandResult {
 }
 
 class UploadResult {
-  const UploadResult({this.mediaId, this.duplicate = false});
+  const UploadResult({
+    this.mediaId,
+    this.duplicate = false,
+    this.trashed = false,
+  });
 
   final String? mediaId;
   final bool duplicate;
+
+  /// The duplicate's existing item is in the server's Trash ("trash wins"):
+  /// nothing was added and the item stays in Trash until the user restores it.
+  final bool trashed;
 
   /// Parses the body of a one-file `POST /upload`: the server always answers
   /// an array with one row per posted file.
@@ -961,6 +969,7 @@ class UploadResult {
         return UploadResult(
           mediaId: mediaId,
           duplicate: row['duplicate'] == true,
+          trashed: row['trashed'] == true,
         );
       }
     }

@@ -14,6 +14,7 @@ class UploadQueueItem {
     this.status = UploadQueueItemStatus.queued,
     this.errorMessage,
     this.duplicate = false,
+    this.trashed = false,
   });
 
   final String id;
@@ -26,6 +27,9 @@ class UploadQueueItem {
   final UploadQueueItemStatus status;
   final String? errorMessage;
   final bool duplicate;
+
+  /// A duplicate whose existing item is in the server's Trash.
+  final bool trashed;
 
   double? get progress {
     final total = totalBytes;
@@ -43,6 +47,7 @@ class UploadQueueItem {
     UploadQueueItemStatus? status,
     Object? errorMessage = _sentinel,
     bool? duplicate,
+    bool? trashed,
   }) {
     return UploadQueueItem(
       id: id,
@@ -59,6 +64,7 @@ class UploadQueueItem {
           ? this.errorMessage
           : errorMessage as String?,
       duplicate: duplicate ?? this.duplicate,
+      trashed: trashed ?? this.trashed,
     );
   }
 }

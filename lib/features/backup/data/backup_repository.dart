@@ -166,27 +166,18 @@ class BackupRepository {
         changed = true;
         continue;
       }
-      final trashRelativePath = await _syncFolderSource.moveToHiddenTrash(
-        entry,
+      final updated = await _moveRecordToHiddenTrash(
+        record: record,
+        entry: entry,
+        now: now,
         reason: 'trash',
       );
-      if (trashRelativePath == null) {
-        AppLog.w(
-          LogChannel.backup,
-          'trash: could not move ${record.relativePath} to hidden trash; '
-          'tombstoning so it is not re-uploaded',
-        );
+      if (updated.trashedAt == null) {
         tombstoned++;
       } else {
         moved++;
       }
-      recordsByRelativePath[record.relativePath] = trashRelativePath == null
-          ? record.copyWith(tombstonedAt: now)
-          : record.copyWith(
-              trashedAt: now,
-              trashRelativePath: trashRelativePath,
-              clearTombstone: true,
-            );
+      recordsByRelativePath[record.relativePath] = updated;
       changed = true;
     }
 
@@ -203,6 +194,34 @@ class BackupRepository {
       'moveMediaToTrash: ${mediaIds.length} id(s) in, '
       '$matched matched a record, $moved file(s) moved to hidden trash, '
       '$tombstoned tombstoned',
+    );
+  }
+
+  /// Moves [entry] into the hidden trash and returns [record] marked trashed.
+  /// If the file cannot be moved, the record is tombstoned instead so the file
+  /// is not re-uploaded on every run.
+  Future<BackupRecord> _moveRecordToHiddenTrash({
+    required BackupRecord record,
+    required SyncFolderEntry entry,
+    required DateTime now,
+    required String reason,
+  }) async {
+    final trashRelativePath = await _syncFolderSource.moveToHiddenTrash(
+      entry,
+      reason: reason,
+    );
+    if (trashRelativePath == null) {
+      AppLog.w(
+        LogChannel.backup,
+        '$reason: could not move ${record.relativePath} to hidden trash; '
+        'tombstoning so it is not re-uploaded',
+      );
+      return record.copyWith(tombstonedAt: now);
+    }
+    return record.copyWith(
+      trashedAt: now,
+      trashRelativePath: trashRelativePath,
+      clearTombstone: true,
     );
   }
 
@@ -470,13 +489,31 @@ class BackupRepository {
           await _syncFolderSource.releasePreparedUpload(preparedPath);
         }
 
-        recordsByRelativePath[entry.relativePath] = BackupRecord(
+        final uploadedAt = DateTime.now();
+        var record = BackupRecord(
           relativePath: entry.relativePath,
           modifiedAt: entry.modifiedAt,
           sizeBytes: entry.sizeBytes,
-          uploadedAt: DateTime.now(),
+          uploadedAt: uploadedAt,
           mediaId: outcomes.isNotEmpty ? outcomes.first.mediaId : null,
         );
+        // Trash wins: the server kept these bytes in its Trash, so the folder
+        // must not show them as active. A later server restore brings the file
+        // back through restoreMediaFromTrash.
+        if (outcomes.isNotEmpty && outcomes.first.trashed) {
+          record = await _moveRecordToHiddenTrash(
+            record: record,
+            entry: entry,
+            now: uploadedAt,
+            reason: 'trashed-duplicate',
+          );
+          AppLog.i(
+            LogChannel.backup,
+            'backup: ${entry.relativePath} duplicates a trashed item; '
+            '${record.trashedAt != null ? 'moved to hidden trash' : 'tombstoned'}',
+          );
+        }
+        recordsByRelativePath[entry.relativePath] = record;
         uploadedCount++;
         uploadedSinceCheckpoint++;
         if (outcomes.isNotEmpty && outcomes.first.duplicate) {
