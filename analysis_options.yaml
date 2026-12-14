@@ -8,3 +8,4 @@ analyzer:
     # Its style lints are quieted by lib/src/analysis_options.yaml instead, so
     # resolution errors there still fail the build.
     - "**/*.g.dart"
+    - build/**
