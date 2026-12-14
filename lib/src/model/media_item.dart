@@ -14,6 +14,7 @@ part 'media_item.g.dart';
 /// MediaItem
 ///
 /// Properties:
+/// * [contentHash] - SHA-256 of the stored file, lowercase hex: the item's identity. A user never has two items with the same bytes.
 /// * [exifJson]
 /// * [faces]
 /// * [facesScanned]
@@ -24,13 +25,16 @@ part 'media_item.g.dart';
 /// * [mediaType]
 /// * [originalDate]
 /// * [originalFilename]
-/// * [phash]
 /// * [sizeBytes]
 /// * [tags]
 /// * [uploadedAt]
 /// * [width]
 @BuiltValue()
 abstract class MediaItem implements Built<MediaItem, MediaItemBuilder> {
+  /// SHA-256 of the stored file, lowercase hex: the item's identity. A user never has two items with the same bytes.
+  @BuiltValueField(wireName: r'content_hash')
+  String get contentHash;
+
   @BuiltValueField(wireName: r'exif_json')
   String? get exifJson;
 
@@ -60,9 +64,6 @@ abstract class MediaItem implements Built<MediaItem, MediaItemBuilder> {
 
   @BuiltValueField(wireName: r'original_filename')
   String get originalFilename;
-
-  @BuiltValueField(wireName: r'phash')
-  String get phash;
 
   @BuiltValueField(wireName: r'size_bytes')
   int get sizeBytes;
@@ -99,6 +100,11 @@ class _$MediaItemSerializer implements PrimitiveSerializer<MediaItem> {
     MediaItem object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'content_hash';
+    yield serializers.serialize(
+      object.contentHash,
+      specifiedType: const FullType(String),
+    );
     if (object.exifJson != null) {
       yield r'exif_json';
       yield serializers.serialize(
@@ -159,11 +165,6 @@ class _$MediaItemSerializer implements PrimitiveSerializer<MediaItem> {
       object.originalFilename,
       specifiedType: const FullType(String),
     );
-    yield r'phash';
-    yield serializers.serialize(
-      object.phash,
-      specifiedType: const FullType(String),
-    );
     yield r'size_bytes';
     yield serializers.serialize(
       object.sizeBytes,
@@ -215,6 +216,15 @@ class _$MediaItemSerializer implements PrimitiveSerializer<MediaItem> {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'content_hash':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.contentHash = valueDes;
+          break;
         case r'exif_json':
           final valueDes =
               serializers.deserialize(
@@ -306,15 +316,6 @@ class _$MediaItemSerializer implements PrimitiveSerializer<MediaItem> {
                   )
                   as String;
           result.originalFilename = valueDes;
-          break;
-        case r'phash':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
-          result.phash = valueDes;
           break;
         case r'size_bytes':
           final valueDes =

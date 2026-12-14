@@ -101,6 +101,7 @@ Serializers _$serializers =
           ..add(UpdatePersonRequest.serializer)
           ..add(UpdateShareBody.serializer)
           ..add(UpdateTagsRequest.serializer)
+          ..add(UploadResult.serializer)
           ..add(User.serializer)
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(AuditEvent)]),

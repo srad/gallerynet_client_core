@@ -107,6 +107,7 @@ import 'package:gallerynet_client_core/src/model/trusted_devices_response.dart';
 import 'package:gallerynet_client_core/src/model/update_person_request.dart';
 import 'package:gallerynet_client_core/src/model/update_share_body.dart';
 import 'package:gallerynet_client_core/src/model/update_tags_request.dart';
+import 'package:gallerynet_client_core/src/model/upload_result.dart';
 import 'package:gallerynet_client_core/src/model/user.dart';
 
 part 'serializers.g.dart';
@@ -205,6 +206,7 @@ part 'serializers.g.dart';
   UpdatePersonRequest,
   UpdateShareBody,
   UpdateTagsRequest,
+  UploadResult,
   User,
 ])
 Serializers serializers =

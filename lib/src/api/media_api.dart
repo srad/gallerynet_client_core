@@ -20,6 +20,7 @@ import 'package:gallerynet_client_core/src/model/media_item.dart';
 import 'package:gallerynet_client_core/src/model/media_summary.dart';
 import 'package:gallerynet_client_core/src/model/purge_library_request.dart';
 import 'package:gallerynet_client_core/src/model/stats_response.dart';
+import 'package:gallerynet_client_core/src/model/upload_result.dart';
 
 class MediaApi {
   final Dio _dio;
@@ -1426,9 +1427,9 @@ class MediaApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future] containing a [Response] with a [MediaItem] as data
+  /// Returns a [Future] containing a [Response] with a [UploadResult] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<MediaItem>> upload({
+  Future<Response<UploadResult>> upload({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1458,7 +1459,7 @@ class MediaApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    MediaItem? _responseData;
+    UploadResult? _responseData;
 
     try {
       final rawResponse = _response.data;
@@ -1466,9 +1467,9 @@ class MediaApi {
           ? null
           : _serializers.deserialize(
                   rawResponse,
-                  specifiedType: const FullType(MediaItem),
+                  specifiedType: const FullType(UploadResult),
                 )
-                as MediaItem;
+                as UploadResult;
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _response.requestOptions,
@@ -1479,7 +1480,7 @@ class MediaApi {
       );
     }
 
-    return Response<MediaItem>(
+    return Response<UploadResult>(
       data: _responseData,
       headers: _response.headers,
       isRedirect: _response.isRedirect,

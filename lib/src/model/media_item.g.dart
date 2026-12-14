@@ -8,6 +8,8 @@ part of 'media_item.dart';
 
 class _$MediaItem extends MediaItem {
   @override
+  final String contentHash;
+  @override
   final String? exifJson;
   @override
   final BuiltList<Face>? faces;
@@ -28,8 +30,6 @@ class _$MediaItem extends MediaItem {
   @override
   final String originalFilename;
   @override
-  final String phash;
-  @override
   final int sizeBytes;
   @override
   final BuiltList<TagDetail>? tags;
@@ -42,6 +42,7 @@ class _$MediaItem extends MediaItem {
       (MediaItemBuilder()..update(updates))._build();
 
   _$MediaItem._({
+    required this.contentHash,
     this.exifJson,
     this.faces,
     this.facesScanned,
@@ -52,7 +53,6 @@ class _$MediaItem extends MediaItem {
     required this.mediaType,
     required this.originalDate,
     required this.originalFilename,
-    required this.phash,
     required this.sizeBytes,
     this.tags,
     required this.uploadedAt,
@@ -69,6 +69,7 @@ class _$MediaItem extends MediaItem {
   bool operator ==(Object other) {
     if (identical(other, this)) return true;
     return other is MediaItem &&
+        contentHash == other.contentHash &&
         exifJson == other.exifJson &&
         faces == other.faces &&
         facesScanned == other.facesScanned &&
@@ -79,7 +80,6 @@ class _$MediaItem extends MediaItem {
         mediaType == other.mediaType &&
         originalDate == other.originalDate &&
         originalFilename == other.originalFilename &&
-        phash == other.phash &&
         sizeBytes == other.sizeBytes &&
         tags == other.tags &&
         uploadedAt == other.uploadedAt &&
@@ -89,6 +89,7 @@ class _$MediaItem extends MediaItem {
   @override
   int get hashCode {
     var _$hash = 0;
+    _$hash = $jc(_$hash, contentHash.hashCode);
     _$hash = $jc(_$hash, exifJson.hashCode);
     _$hash = $jc(_$hash, faces.hashCode);
     _$hash = $jc(_$hash, facesScanned.hashCode);
@@ -99,7 +100,6 @@ class _$MediaItem extends MediaItem {
     _$hash = $jc(_$hash, mediaType.hashCode);
     _$hash = $jc(_$hash, originalDate.hashCode);
     _$hash = $jc(_$hash, originalFilename.hashCode);
-    _$hash = $jc(_$hash, phash.hashCode);
     _$hash = $jc(_$hash, sizeBytes.hashCode);
     _$hash = $jc(_$hash, tags.hashCode);
     _$hash = $jc(_$hash, uploadedAt.hashCode);
@@ -111,6 +111,7 @@ class _$MediaItem extends MediaItem {
   @override
   String toString() {
     return (newBuiltValueToStringHelper(r'MediaItem')
+          ..add('contentHash', contentHash)
           ..add('exifJson', exifJson)
           ..add('faces', faces)
           ..add('facesScanned', facesScanned)
@@ -121,7 +122,6 @@ class _$MediaItem extends MediaItem {
           ..add('mediaType', mediaType)
           ..add('originalDate', originalDate)
           ..add('originalFilename', originalFilename)
-          ..add('phash', phash)
           ..add('sizeBytes', sizeBytes)
           ..add('tags', tags)
           ..add('uploadedAt', uploadedAt)
@@ -132,6 +132,10 @@ class _$MediaItem extends MediaItem {
 
 class MediaItemBuilder implements Builder<MediaItem, MediaItemBuilder> {
   _$MediaItem? _$v;
+
+  String? _contentHash;
+  String? get contentHash => _$this._contentHash;
+  set contentHash(String? contentHash) => _$this._contentHash = contentHash;
 
   String? _exifJson;
   String? get exifJson => _$this._exifJson;
@@ -175,10 +179,6 @@ class MediaItemBuilder implements Builder<MediaItem, MediaItemBuilder> {
   set originalFilename(String? originalFilename) =>
       _$this._originalFilename = originalFilename;
 
-  String? _phash;
-  String? get phash => _$this._phash;
-  set phash(String? phash) => _$this._phash = phash;
-
   int? _sizeBytes;
   int? get sizeBytes => _$this._sizeBytes;
   set sizeBytes(int? sizeBytes) => _$this._sizeBytes = sizeBytes;
@@ -202,6 +202,7 @@ class MediaItemBuilder implements Builder<MediaItem, MediaItemBuilder> {
   MediaItemBuilder get _$this {
     final $v = _$v;
     if ($v != null) {
+      _contentHash = $v.contentHash;
       _exifJson = $v.exifJson;
       _faces = $v.faces?.toBuilder();
       _facesScanned = $v.facesScanned;
@@ -212,7 +213,6 @@ class MediaItemBuilder implements Builder<MediaItem, MediaItemBuilder> {
       _mediaType = $v.mediaType;
       _originalDate = $v.originalDate;
       _originalFilename = $v.originalFilename;
-      _phash = $v.phash;
       _sizeBytes = $v.sizeBytes;
       _tags = $v.tags?.toBuilder();
       _uploadedAt = $v.uploadedAt;
@@ -241,6 +241,11 @@ class MediaItemBuilder implements Builder<MediaItem, MediaItemBuilder> {
       _$result =
           _$v ??
           _$MediaItem._(
+            contentHash: BuiltValueNullFieldError.checkNotNull(
+              contentHash,
+              r'MediaItem',
+              'contentHash',
+            ),
             exifJson: exifJson,
             faces: _faces?.build(),
             facesScanned: facesScanned,
@@ -266,11 +271,6 @@ class MediaItemBuilder implements Builder<MediaItem, MediaItemBuilder> {
               originalFilename,
               r'MediaItem',
               'originalFilename',
-            ),
-            phash: BuiltValueNullFieldError.checkNotNull(
-              phash,
-              r'MediaItem',
-              'phash',
             ),
             sizeBytes: BuiltValueNullFieldError.checkNotNull(
               sizeBytes,

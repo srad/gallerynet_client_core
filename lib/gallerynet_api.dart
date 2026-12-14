@@ -112,4 +112,5 @@ export 'package:gallerynet_client_core/src/model/trusted_devices_response.dart';
 export 'package:gallerynet_client_core/src/model/update_person_request.dart';
 export 'package:gallerynet_client_core/src/model/update_share_body.dart';
 export 'package:gallerynet_client_core/src/model/update_tags_request.dart';
+export 'package:gallerynet_client_core/src/model/upload_result.dart';
 export 'package:gallerynet_client_core/src/model/user.dart';

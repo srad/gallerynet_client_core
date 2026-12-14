@@ -14,12 +14,12 @@ part 'share_info_response.g.dart';
 /// A share plus its first page of contents, so opening a link takes one request.
 ///
 /// Properties:
-/// * [media] - Summaries, not full media items: a share link never exposes EXIF, perceptual hashes or face data.
+/// * [media] - Summaries, not full media items: a share link never exposes EXIF, content hashes or face data.
 /// * [share]
 @BuiltValue()
 abstract class ShareInfoResponse
     implements Built<ShareInfoResponse, ShareInfoResponseBuilder> {
-  /// Summaries, not full media items: a share link never exposes EXIF, perceptual hashes or face data.
+  /// Summaries, not full media items: a share link never exposes EXIF, content hashes or face data.
   @BuiltValueField(wireName: r'media')
   BuiltList<MediaSummary> get media;
 
