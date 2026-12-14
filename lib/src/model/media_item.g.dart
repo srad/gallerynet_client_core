@@ -18,6 +18,8 @@ class _$MediaItem extends MediaItem {
   @override
   final String filename;
   @override
+  final String folderPath;
+  @override
   final int? height;
   @override
   final String id;
@@ -47,6 +49,7 @@ class _$MediaItem extends MediaItem {
     this.faces,
     this.facesScanned,
     required this.filename,
+    required this.folderPath,
     this.height,
     required this.id,
     this.isFavorite,
@@ -74,6 +77,7 @@ class _$MediaItem extends MediaItem {
         faces == other.faces &&
         facesScanned == other.facesScanned &&
         filename == other.filename &&
+        folderPath == other.folderPath &&
         height == other.height &&
         id == other.id &&
         isFavorite == other.isFavorite &&
@@ -94,6 +98,7 @@ class _$MediaItem extends MediaItem {
     _$hash = $jc(_$hash, faces.hashCode);
     _$hash = $jc(_$hash, facesScanned.hashCode);
     _$hash = $jc(_$hash, filename.hashCode);
+    _$hash = $jc(_$hash, folderPath.hashCode);
     _$hash = $jc(_$hash, height.hashCode);
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, isFavorite.hashCode);
@@ -116,6 +121,7 @@ class _$MediaItem extends MediaItem {
           ..add('faces', faces)
           ..add('facesScanned', facesScanned)
           ..add('filename', filename)
+          ..add('folderPath', folderPath)
           ..add('height', height)
           ..add('id', id)
           ..add('isFavorite', isFavorite)
@@ -152,6 +158,10 @@ class MediaItemBuilder implements Builder<MediaItem, MediaItemBuilder> {
   String? _filename;
   String? get filename => _$this._filename;
   set filename(String? filename) => _$this._filename = filename;
+
+  String? _folderPath;
+  String? get folderPath => _$this._folderPath;
+  set folderPath(String? folderPath) => _$this._folderPath = folderPath;
 
   int? _height;
   int? get height => _$this._height;
@@ -207,6 +217,7 @@ class MediaItemBuilder implements Builder<MediaItem, MediaItemBuilder> {
       _faces = $v.faces?.toBuilder();
       _facesScanned = $v.facesScanned;
       _filename = $v.filename;
+      _folderPath = $v.folderPath;
       _height = $v.height;
       _id = $v.id;
       _isFavorite = $v.isFavorite;
@@ -253,6 +264,11 @@ class MediaItemBuilder implements Builder<MediaItem, MediaItemBuilder> {
               filename,
               r'MediaItem',
               'filename',
+            ),
+            folderPath: BuiltValueNullFieldError.checkNotNull(
+              folderPath,
+              r'MediaItem',
+              'folderPath',
             ),
             height: height,
             id: BuiltValueNullFieldError.checkNotNull(id, r'MediaItem', 'id'),

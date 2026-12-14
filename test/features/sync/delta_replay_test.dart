@@ -296,6 +296,59 @@ void main() {
     );
 
     test(
+      'media.restored then media.moved untrashes and adopts the server name',
+      () async {
+        final store = InMemoryLocalStore();
+        final replay = DeltaReplay(store);
+
+        await replay.applyPage(
+          page([
+            entry(1, 'media.created', payload: mediaPayload('a')),
+            entry(2, 'media.created', payload: mediaPayload('b')),
+            entry(3, 'media.deleted', payload: {'id': 'a'}),
+          ], 3),
+        );
+        await replay.applyPage(
+          page([
+            entry(
+              4,
+              'media.restored',
+              payload: {
+                'ids': ['a'],
+              },
+            ),
+            entry(
+              5,
+              'media.moved',
+              payload: {
+                'items': [
+                  {
+                    'id': 'a',
+                    'folder_path': 'Trips/Rome',
+                    'original_filename': 'IMG (1).jpg',
+                  },
+                  // Not cached here: skipped, not created.
+                  {
+                    'id': 'unknown',
+                    'folder_path': '',
+                    'original_filename': 'x.jpg',
+                  },
+                ],
+              },
+            ),
+          ], 5),
+        );
+
+        final byId = {for (final m in await store.allMedia()) m.id: m};
+        expect(store.isTrashed('a'), isFalse);
+        expect(byId['a']!.originalFilename, 'IMG (1).jpg');
+        expect(byId['b']!.originalFilename, 'IMG.jpg');
+        expect(byId.containsKey('unknown'), isFalse);
+        expect(await store.readCursor(), 5);
+      },
+    );
+
+    test(
       'media.tags_updated with plural ids sets tags on every listed media',
       () async {
         final store = InMemoryLocalStore();

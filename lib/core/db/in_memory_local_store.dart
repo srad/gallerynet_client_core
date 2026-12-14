@@ -65,6 +65,13 @@ class InMemoryLocalStore implements LocalStore {
   }
 
   @override
+  Future<void> renameMedia(String mediaId, String originalFilename) async {
+    final existing = _media[mediaId];
+    if (existing == null) return;
+    _media[mediaId] = existing.copyWith(originalFilename: originalFilename);
+  }
+
+  @override
   Future<void> upsertFolder(String id, Map<String, dynamic> payload) async {
     _folders[id] = Map.of(payload);
   }

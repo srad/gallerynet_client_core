@@ -14,6 +14,7 @@ part 'media_summary.g.dart';
 ///
 /// Properties:
 /// * [filename]
+/// * [folderPath] - See [`MediaItem::folder_path`]. Blank in public share responses.
 /// * [height]
 /// * [id]
 /// * [isFavorite]
@@ -29,6 +30,10 @@ abstract class MediaSummary
     implements Built<MediaSummary, MediaSummaryBuilder> {
   @BuiltValueField(wireName: r'filename')
   String get filename;
+
+  /// See [`MediaItem::folder_path`]. Blank in public share responses.
+  @BuiltValueField(wireName: r'folder_path')
+  String get folderPath;
 
   @BuiltValueField(wireName: r'height')
   int? get height;
@@ -86,6 +91,11 @@ class _$MediaSummarySerializer implements PrimitiveSerializer<MediaSummary> {
     yield r'filename';
     yield serializers.serialize(
       object.filename,
+      specifiedType: const FullType(String),
+    );
+    yield r'folder_path';
+    yield serializers.serialize(
+      object.folderPath,
       specifiedType: const FullType(String),
     );
     if (object.height != null) {
@@ -181,6 +191,15 @@ class _$MediaSummarySerializer implements PrimitiveSerializer<MediaSummary> {
                   )
                   as String;
           result.filename = valueDes;
+          break;
+        case r'folder_path':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.folderPath = valueDes;
           break;
         case r'height':
           final valueDes =

@@ -102,6 +102,27 @@ sealed class SyncEvent {
               .map((e) => e.toString())
               .toList(growable: false),
         );
+      case 'media.moved':
+        final rawItems = payload['items'];
+        if (rawItems is! List) return fallback();
+        final items = <MovedMedia>[];
+        for (final raw in rawItems) {
+          if (raw is! Map<String, dynamic>) return fallback();
+          final mediaId = raw['id']?.toString() ?? '';
+          final name = raw['original_filename'];
+          final folderPath = raw['folder_path'];
+          if (mediaId.isEmpty || name is! String || folderPath is! String) {
+            return fallback();
+          }
+          items.add(
+            MovedMedia(
+              mediaId: mediaId,
+              folderPath: folderPath,
+              originalFilename: name,
+            ),
+          );
+        }
+        return MediaMovedEvent(id: id, createdAt: createdAt, items: items);
       case 'folder.created':
       case 'folder.renamed':
       case 'folder.deleted':
@@ -292,6 +313,35 @@ class MediaTagsUpdatedEvent extends SyncEvent {
   }) : super(eventType: 'media.tags_updated');
   final List<String> mediaIds;
   final List<String> tags;
+}
+
+/// One item's final location after a move, a rename or a restore that had to
+/// pick a free name. The server owns the location: the values are already
+/// canonical and collision-free.
+class MovedMedia {
+  const MovedMedia({
+    required this.mediaId,
+    required this.folderPath,
+    required this.originalFilename,
+  });
+  final String mediaId;
+
+  /// `/`-separated, no leading or trailing separator; empty for the root.
+  final String folderPath;
+
+  /// The leaf name, including its extension.
+  final String originalFilename;
+}
+
+/// The server moved or renamed items; each entry is the item's final
+/// location.
+class MediaMovedEvent extends SyncEvent {
+  const MediaMovedEvent({
+    required super.id,
+    required super.createdAt,
+    required this.items,
+  }) : super(eventType: 'media.moved');
+  final List<MovedMedia> items;
 }
 
 class FolderMutationEvent extends SyncEvent {

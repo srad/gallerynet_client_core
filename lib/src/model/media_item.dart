@@ -19,12 +19,13 @@ part 'media_item.g.dart';
 /// * [faces]
 /// * [facesScanned]
 /// * [filename]
+/// * [folderPath] - The item's folder: `/`-separated, relative, `''` for the root. Server- owned and canonical; see `docs/MEDIA_LOCATION.md`.
 /// * [height]
 /// * [id]
 /// * [isFavorite]
 /// * [mediaType]
 /// * [originalDate]
-/// * [originalFilename]
+/// * [originalFilename] - The leaf name of the item's location (`folder_path/original_filename`), canonicalised by the server. Mutable through moves.
 /// * [sizeBytes]
 /// * [tags]
 /// * [uploadedAt]
@@ -47,6 +48,10 @@ abstract class MediaItem implements Built<MediaItem, MediaItemBuilder> {
   @BuiltValueField(wireName: r'filename')
   String get filename;
 
+  /// The item's folder: `/`-separated, relative, `''` for the root. Server- owned and canonical; see `docs/MEDIA_LOCATION.md`.
+  @BuiltValueField(wireName: r'folder_path')
+  String get folderPath;
+
   @BuiltValueField(wireName: r'height')
   int? get height;
 
@@ -62,6 +67,7 @@ abstract class MediaItem implements Built<MediaItem, MediaItemBuilder> {
   @BuiltValueField(wireName: r'original_date')
   DateTime get originalDate;
 
+  /// The leaf name of the item's location (`folder_path/original_filename`), canonicalised by the server. Mutable through moves.
   @BuiltValueField(wireName: r'original_filename')
   String get originalFilename;
 
@@ -129,6 +135,11 @@ class _$MediaItemSerializer implements PrimitiveSerializer<MediaItem> {
     yield r'filename';
     yield serializers.serialize(
       object.filename,
+      specifiedType: const FullType(String),
+    );
+    yield r'folder_path';
+    yield serializers.serialize(
+      object.folderPath,
       specifiedType: const FullType(String),
     );
     if (object.height != null) {
@@ -261,6 +272,15 @@ class _$MediaItemSerializer implements PrimitiveSerializer<MediaItem> {
                   )
                   as String;
           result.filename = valueDes;
+          break;
+        case r'folder_path':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.folderPath = valueDes;
           break;
         case r'height':
           final valueDes =

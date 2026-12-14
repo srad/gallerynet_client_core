@@ -31,11 +31,11 @@ class MediaSummary {
       originalFilename.isEmpty ? p.basename(filename) : originalFilename;
   String get thumbnailPath => '${p.withoutExtension(filename)}.jpg';
 
-  MediaSummary copyWith({bool? isFavorite}) {
+  MediaSummary copyWith({bool? isFavorite, String? originalFilename}) {
     return MediaSummary(
       id: id,
       filename: filename,
-      originalFilename: originalFilename,
+      originalFilename: originalFilename ?? this.originalFilename,
       mediaType: mediaType,
       uploadedAt: uploadedAt,
       originalDate: originalDate,

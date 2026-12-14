@@ -50,6 +50,7 @@ void main() {
     'id': 'media-1',
     'filename': 'aa/bb/media-1.jpg',
     'original_filename': 'photo.jpg',
+    'folder_path': '2026/2026-04',
     'media_type': 'image',
     'content_hash': hash,
     'uploaded_at': '2026-12-14T10:00:00Z',

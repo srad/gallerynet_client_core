@@ -108,5 +108,46 @@ void main() {
 
       expect(event, isA<SyncEventUnknown>());
     });
+
+    test('parses media.moved into each item\'s final location', () {
+      final event = SyncEvent.fromJson({
+        'id': 102,
+        'event_type': 'media.moved',
+        'created_at': '2026-04-19T10:06:00Z',
+        'payload': {
+          'items': [
+            {
+              'id': 'a',
+              'folder_path': 'Trips/Rome',
+              'original_filename': 'IMG (1).jpg',
+            },
+            {'id': 'b', 'folder_path': '', 'original_filename': 'b.jpg'},
+          ],
+        },
+      });
+
+      expect(event, isA<MediaMovedEvent>());
+      final items = (event as MediaMovedEvent).items;
+      expect(items.map((i) => i.mediaId), ['a', 'b']);
+      expect(items.first.folderPath, 'Trips/Rome');
+      expect(items.first.originalFilename, 'IMG (1).jpg');
+      expect(items.last.folderPath, '');
+    });
+
+    test('falls back to SyncEventUnknown on a media.moved item without a name',
+        () {
+      final event = SyncEvent.fromJson({
+        'id': 103,
+        'event_type': 'media.moved',
+        'created_at': '2026-04-19T10:07:00Z',
+        'payload': {
+          'items': [
+            {'id': 'a', 'folder_path': 'Trips'},
+          ],
+        },
+      });
+
+      expect(event, isA<SyncEventUnknown>());
+    });
   });
 }

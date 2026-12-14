@@ -118,6 +118,12 @@ class DeltaReplay {
         for (final id in e.mediaIds) {
           await _store.setMediaTags(id, e.tags);
         }
+      case MediaMovedEvent e:
+        // Only the name is cached so far; the folder part is stored once
+        // clients browse locations (GalleryNet-jl7.2).
+        for (final item in e.items) {
+          await _store.renameMedia(item.mediaId, item.originalFilename);
+        }
       case FolderMutationEvent e:
         if (e.eventType == 'folder.reordered') {
           final ids = (e.payload['ids'] as List<dynamic>? ?? const [])

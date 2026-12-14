@@ -10,6 +10,8 @@ class _$MediaSummary extends MediaSummary {
   @override
   final String filename;
   @override
+  final String folderPath;
+  @override
   final int? height;
   @override
   final String id;
@@ -35,6 +37,7 @@ class _$MediaSummary extends MediaSummary {
 
   _$MediaSummary._({
     required this.filename,
+    required this.folderPath,
     this.height,
     required this.id,
     this.isFavorite,
@@ -58,6 +61,7 @@ class _$MediaSummary extends MediaSummary {
     if (identical(other, this)) return true;
     return other is MediaSummary &&
         filename == other.filename &&
+        folderPath == other.folderPath &&
         height == other.height &&
         id == other.id &&
         isFavorite == other.isFavorite &&
@@ -74,6 +78,7 @@ class _$MediaSummary extends MediaSummary {
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, filename.hashCode);
+    _$hash = $jc(_$hash, folderPath.hashCode);
     _$hash = $jc(_$hash, height.hashCode);
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, isFavorite.hashCode);
@@ -92,6 +97,7 @@ class _$MediaSummary extends MediaSummary {
   String toString() {
     return (newBuiltValueToStringHelper(r'MediaSummary')
           ..add('filename', filename)
+          ..add('folderPath', folderPath)
           ..add('height', height)
           ..add('id', id)
           ..add('isFavorite', isFavorite)
@@ -113,6 +119,10 @@ class MediaSummaryBuilder
   String? _filename;
   String? get filename => _$this._filename;
   set filename(String? filename) => _$this._filename = filename;
+
+  String? _folderPath;
+  String? get folderPath => _$this._folderPath;
+  set folderPath(String? folderPath) => _$this._folderPath = folderPath;
 
   int? _height;
   int? get height => _$this._height;
@@ -164,6 +174,7 @@ class MediaSummaryBuilder
     final $v = _$v;
     if ($v != null) {
       _filename = $v.filename;
+      _folderPath = $v.folderPath;
       _height = $v.height;
       _id = $v.id;
       _isFavorite = $v.isFavorite;
@@ -202,6 +213,11 @@ class MediaSummaryBuilder
               filename,
               r'MediaSummary',
               'filename',
+            ),
+            folderPath: BuiltValueNullFieldError.checkNotNull(
+              folderPath,
+              r'MediaSummary',
+              'folderPath',
             ),
             height: height,
             id: BuiltValueNullFieldError.checkNotNull(

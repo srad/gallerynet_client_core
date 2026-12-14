@@ -14,6 +14,10 @@ abstract class LocalStore {
   Future<void> deleteMedia(List<String> mediaIds);
   Future<void> setMediaTags(String mediaId, List<String> tags);
 
+  /// Adopt the server's name for a media item (`media.moved`). A no-op for
+  /// an item this store does not hold.
+  Future<void> renameMedia(String mediaId, String originalFilename);
+
   Future<void> upsertFolder(String id, Map<String, dynamic> payload);
   Future<void> deleteFolder(String id);
   Future<void> updateFolderSortOrder(String id, int sortOrder);

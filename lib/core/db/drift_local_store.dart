@@ -104,6 +104,13 @@ class DriftLocalStore implements LocalStore {
     });
   }
 
+  @override
+  Future<void> renameMedia(String mediaId, String originalFilename) async {
+    await (_db.update(_db.media)..where((t) => t.id.equals(mediaId))).write(
+      MediaCompanion(originalFilename: Value(originalFilename)),
+    );
+  }
+
   // ===== Folders =====
 
   @override

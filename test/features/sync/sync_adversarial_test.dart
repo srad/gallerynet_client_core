@@ -58,6 +58,9 @@ class _FailingStore implements LocalStore {
   Future<void> setMediaTags(String mediaId, List<String> tags) =>
       _inner.setMediaTags(mediaId, tags);
   @override
+  Future<void> renameMedia(String mediaId, String originalFilename) =>
+      _inner.renameMedia(mediaId, originalFilename);
+  @override
   Future<void> upsertFolder(String id, Map<String, dynamic> payload) =>
       _inner.upsertFolder(id, payload);
   @override
@@ -690,6 +693,9 @@ class _DelegatingStore implements LocalStore {
   @override
   Future<void> setMediaTags(String mediaId, List<String> tags) =>
       inner.setMediaTags(mediaId, tags);
+  @override
+  Future<void> renameMedia(String mediaId, String originalFilename) =>
+      inner.renameMedia(mediaId, originalFilename);
   @override
   Future<void> upsertFolder(String id, Map<String, dynamic> payload) =>
       inner.upsertFolder(id, payload);
