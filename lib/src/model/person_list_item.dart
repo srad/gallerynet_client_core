@@ -4,8 +4,8 @@
 
 // ignore_for_file: unused_element
 import 'package:gallerynet_client_core/src/model/media_summary.dart';
-import 'package:gallerynet_client_core/src/model/face.dart';
 import 'package:gallerynet_client_core/src/model/person.dart';
+import 'package:gallerynet_client_core/src/model/face.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 

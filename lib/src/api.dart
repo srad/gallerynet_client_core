@@ -18,13 +18,13 @@ import 'package:gallerynet_client_core/src/api/people_api.dart';
 import 'package:gallerynet_client_core/src/api/shares_api.dart';
 import 'package:gallerynet_client_core/src/api/tags_api.dart';
 
-class GallerynetApi {
+class GallerynetClientCore {
   static const String basePath = r'/api/v1';
 
   final Dio dio;
   final Serializers serializers;
 
-  GallerynetApi({
+  GallerynetClientCore({
     Dio? dio,
     Serializers? serializers,
     String? basePathOverride,
